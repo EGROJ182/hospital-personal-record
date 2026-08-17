@@ -5,7 +5,7 @@
  * contraseña, útil para crear usuarios manualmente en la base de datos.
  * Uso: node utils/hashPassword.js "MiClaveSegura123!"
  */
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 
 const SALT_ROUNDS = 12;
 

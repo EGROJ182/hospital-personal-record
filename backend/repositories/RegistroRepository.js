@@ -75,9 +75,12 @@ class RegistroRepository {
     const limit = Math.max(1, Math.min(Number(pageSize) || 20, 100));
     const offset = Math.max(0, (Number(page) || 1) - 1) * limit;
 
+    // Ver nota en MedicoRepository: LIMIT/OFFSET se interpolan (ya
+    // validados como Number) en vez de usar "?" por el bug de mysql2
+    // con placeholders en sentencias preparadas para LIMIT/OFFSET.
     const rows = await this.#db.query(
-      `${SELECT_BASE} ${where} ORDER BY ra.fecha_hora DESC LIMIT ? OFFSET ?`,
-      [...params, limit, offset]
+      `${SELECT_BASE} ${where} ORDER BY ra.fecha_hora DESC LIMIT ${limit} OFFSET ${offset}`,
+      params
     );
 
     const [{ total }] = await this.#db.query(

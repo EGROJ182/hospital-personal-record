@@ -82,8 +82,35 @@ Créditos de acceso: usuario `admin`, contraseña `Admin#2026` (cámbiela con
 ```bash
 cd backend
 cp .env.example .env      # edite DB_USER, DB_PASSWORD, JWT_SECRET, etc.
+```
+
+Elija **uno** de los dos gestores de paquetes (no mezcle ambos en la misma
+carpeta: cada uno genera su propio archivo de bloqueo — `package-lock.json`
+para npm, `pnpm-lock.yaml` para pnpm — y usar los dos puede dejar
+`node_modules` inconsistente).
+
+**Con npm:**
+```bash
 npm install
 npm run dev                # http://localhost:3000
+```
+
+**Con pnpm:**
+```bash
+pnpm install
+pnpm dev                   # http://localhost:3000
+```
+
+> El proyecto usa `bcryptjs` (implementación en JavaScript puro) en vez de
+> `bcrypt` a propósito: `bcrypt` requiere compilar un módulo nativo en cada
+> máquina, lo que suele fallar en Windows con pnpm si no tienes las
+> herramientas de compilación de C++ instaladas. `bcryptjs` implementa el
+> mismo algoritmo y la misma API (`hash`, `compare`), sin ese problema.
+
+Si arranca bien, la consola debe mostrar:
+```
+✔ Conexión a MySQL verificada correctamente.
+✔ API escuchando en http://localhost:3000 [development]
 ```
 
 ### Frontend
@@ -92,6 +119,26 @@ npm run dev                # http://localhost:3000
 etc.) — no puede abrirse con `file://` porque el navegador bloquea `fetch`
 hacia otro origen sin servidor. Si cambia el puerto/host del backend, ajuste
 `frontend/js/config.js` (`API_BASE_URL`).
+
+**Importante con `CORS_ORIGIN`:** debe coincidir *exactamente* (protocolo +
+host + puerto) con el origen que use su servidor de estáticos. Live Server,
+por ejemplo, suele abrir en `http://127.0.0.1:5500`, no en
+`http://localhost:5500` — aunque apunten al mismo sitio, para CORS son
+orígenes distintos y el navegador bloqueará la petición si no coinciden
+letra por letra. Revise la barra de direcciones del navegador y copie ese
+mismo valor a `CORS_ORIGIN` en el `.env`, luego reinicie el backend (`Ctrl+C`
+y `npm run dev` / `pnpm dev` de nuevo — no basta con guardar el archivo).
+
+### Solución de problemas frecuentes
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `pnpm install` falla con `[ERR_PNPM_IGNORED_BUILDS]` | pnpm bloquea por defecto los scripts de compilación de dependencias nativas | Ya no debería ocurrir (se usa `bcryptjs`, sin módulos nativos); si aparece con otra dependencia, corra `pnpm approve-builds` |
+| `Cannot find module '...bcrypt_lib.node'` al iniciar | Quedó `bcrypt` (nativo) a medio instalar de un intento anterior | Borre `node_modules` y el lockfile, confirme que `package.json` diga `bcryptjs` y reinstale |
+| Error de CORS en la consola del navegador (`has been blocked by CORS policy`) | `CORS_ORIGIN` del `.env` no coincide con el origen real del frontend | Ajuste `CORS_ORIGIN` como se explica arriba y reinicie el backend |
+| `500 Internal Server Error` al listar médicos o registros | Bug conocido de `mysql2`: no acepta `?` como placeholder dentro de `LIMIT`/`OFFSET` en sentencias preparadas | Ya corregido en el código: `LIMIT`/`OFFSET` se interpolan como enteros ya validados (`Number`), nunca como texto del usuario, en `MedicoRepository` y `RegistroRepository` |
+| `Access denied for user 'hospital_app'@'localhost'` | El usuario de MySQL no existe o la contraseña no coincide con el `.env` | Ejecute el `CREATE USER` / `GRANT` de la sección 2 con la contraseña exacta del `.env` |
+| GET a `http://localhost:3000/` o `/favicon.ico` responde 404 | Es esperado: la API no sirve nada en `/`, solo expone rutas bajo `/api/...` | Pruebe `http://localhost:3000/api/health`, no la raíz |
 
 ## 4. Seguridad aplicada
 

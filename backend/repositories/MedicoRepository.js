@@ -59,9 +59,14 @@ class MedicoRepository {
     const limit = Math.max(1, Math.min(Number(pageSize) || 20, 100));
     const offset = Math.max(0, (Number(page) || 1) - 1) * limit;
 
+    // LIMIT/OFFSET se interpolan directamente (no como "?"): mysql2 falla
+    // con sentencias preparadas al enlazar placeholders en LIMIT/OFFSET
+    // (error "Incorrect arguments to mysqld_stmt_execute"). Es seguro
+    // porque limit/offset ya fueron forzados a Number y acotados arriba,
+    // nunca contienen texto proveniente directamente del usuario.
     const rows = await this.#db.query(
-      `${SELECT_BASE} ${where} ORDER BY m.apellidos, m.nombres LIMIT ? OFFSET ?`,
-      [...params, limit, offset]
+      `${SELECT_BASE} ${where} ORDER BY m.apellidos, m.nombres LIMIT ${limit} OFFSET ${offset}`,
+      params
     );
 
     const [{ total }] = await this.#db.query(
