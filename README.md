@@ -285,3 +285,19 @@ hospital, faltaría al menos:
 4. Verifique que aparece en "En el hospital ahora" y en la bitácora.
 5. Presione "Marcar salida" para cerrar el ciclo; intente marcar salida dos
    veces seguidas para ver la regla de negocio en acción.
+
+# Capturas de visualización APP
+
+## Pantalla de acceso (login con JWT):
+<img width="1362" height="724" alt="image" src="https://github.com/user-attachments/assets/a9e822a3-5538-4729-8f35-b027e921bd39" />
+
+## Panel principal — KPIs, reloj de turno y registro de ingreso/salida:
+<img width="1365" height="727" alt="image" src="https://github.com/user-attachments/assets/219261c7-33c9-48e8-b8b5-087ce5e7a3a6" />
+
+## Directorio de médicos (CRUD funcionando):
+<img width="1365" height="727" alt="image" src="https://github.com/user-attachments/assets/6d67c815-db7c-4dd7-b7e4-6952ad3d8b35" />
+
+<img width="1365" height="729" alt="image" src="https://github.com/user-attachments/assets/07ac3301-3cb9-4b50-9194-6892e930cf6f" />
+
+## Bitácora de movimientos, con la regla de negocio de ingresos/salidas ya en acción:
+<img width="1365" height="727" alt="image" src="https://github.com/user-attachments/assets/a3d987a7-64e0-4eca-b00c-9e775d9c4107" />
