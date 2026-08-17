@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Control de Turnos · Personal Médico</title>
+<meta name="description" content="Sistema de registro de ingresos y salidas del personal médico hospitalario." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<!-- ============ PANTALLA DE ACCESO ============ -->
+<section id="pantalla-login" class="pantalla-login">
+  <div class="tarjeta-login" role="dialog" aria-labelledby="login-titulo">
+    <div class="tarjeta-login__insignia" aria-hidden="true">
+      <span class="insignia__cruz">+</span>
+    </div>
+    <p class="tarjeta-login__eyebrow">Control de acceso hospitalario</p>
+    <h1 id="login-titulo" class="tarjeta-login__titulo">Turnos &amp; Bitácora</h1>
+    <p class="tarjeta-login__subtitulo">Ingrese sus credenciales para registrar movimientos del personal médico.</p>
+
+    <form id="form-login" class="formulario" novalidate>
+      <div class="campo">
+        <label for="login-usuario">Usuario</label>
+        <input type="text" id="login-usuario" name="nombreUsuario" autocomplete="username" placeholder="admin" required />
+      </div>
+      <div class="campo">
+        <label for="login-clave">Contraseña</label>
+        <input type="password" id="login-clave" name="contrasena" autocomplete="current-password" placeholder="••••••••" required />
+      </div>
+      <p class="mensaje-error" id="login-error" role="alert" aria-live="polite"></p>
+      <button type="submit" class="boton boton--primario boton--ancho">
+        <span>Ingresar al sistema</span>
+      </button>
+    </form>
+    <p class="tarjeta-login__nota">Conecte primero la API definida en <code>js/config.js</code>.</p>
+  </div>
+</section>
+
+<!-- ============ APLICACIÓN PRINCIPAL ============ -->
+<div id="app" class="app oculto">
+
+  <header class="encabezado">
+    <div class="encabezado__marca">
+      <span class="marca__insignia" aria-hidden="true"><span class="insignia__cruz">+</span></span>
+      <div>
+        <p class="marca__eyebrow">Hospital · Control de personal</p>
+        <h1 class="marca__titulo">Turnos &amp; Bitácora</h1>
+      </div>
+    </div>
+
+    <div class="encabezado__reloj" id="reloj-turno" aria-live="off">
+      <div class="reloj__hora" id="reloj-hora">00:00:00</div>
+      <div class="reloj__meta">
+        <span class="reloj__fecha" id="reloj-fecha">—</span>
+        <span class="reloj__turno" id="reloj-turno-actual">
+          <span class="punto-pulso" aria-hidden="true"></span>
+          Cargando turno…
+        </span>
+      </div>
+    </div>
+
+    <div class="encabezado__usuario">
+      <div class="usuario__info">
+        <span class="usuario__nombre" id="usuario-nombre">—</span>
+        <span class="usuario__rol" id="usuario-rol">—</span>
+      </div>
+      <button class="boton boton--fantasma" id="btn-salir" type="button">Salir</button>
+    </div>
+  </header>
+
+  <main class="contenido">
+
+    <!-- KPIs -->
+    <section class="kpis" aria-label="Indicadores del día">
+      <article class="kpi">
+        <p class="kpi__etiqueta">Médicos activos</p>
+        <p class="kpi__valor" id="kpi-activos">—</p>
+      </article>
+      <article class="kpi">
+        <p class="kpi__etiqueta">En el hospital ahora</p>
+        <p class="kpi__valor" id="kpi-presentes">—</p>
+      </article>
+      <article class="kpi">
+        <p class="kpi__etiqueta">Ingresos de hoy</p>
+        <p class="kpi__valor kpi__valor--teal" id="kpi-ingresos-hoy">—</p>
+      </article>
+      <article class="kpi">
+        <p class="kpi__etiqueta">Salidas de hoy</p>
+        <p class="kpi__valor kpi__valor--coral" id="kpi-salidas-hoy">—</p>
+      </article>
+    </section>
+
+    <div class="perforado" aria-hidden="true"></div>
+
+    <!-- Registrar movimiento -->
+    <section class="panel panel--accion" aria-labelledby="titulo-registrar">
+      <div class="panel__encabezado">
+        <p class="panel__eyebrow">Ticket de turno</p>
+        <h2 id="titulo-registrar" class="panel__titulo">Registrar ingreso o salida</h2>
+      </div>
+
+      <form id="form-movimiento" class="formulario formulario--fila" novalidate>
+        <div class="campo campo--crece">
+          <label for="movimiento-medico">Médico</label>
+          <select id="movimiento-medico" name="idMedico" required>
+            <option value="">Seleccione un médico…</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="movimiento-turno">Turno</label>
+          <select id="movimiento-turno" name="idTurno">
+            <option value="">Automático</option>
+          </select>
+        </div>
+        <div class="campo campo--crece">
+          <label for="movimiento-obs">Observaciones</label>
+          <input type="text" id="movimiento-obs" name="observaciones" maxlength="255" placeholder="Opcional" />
+        </div>
+        <div class="campo campo--acciones">
+          <button type="button" class="boton boton--ingreso" data-tipo="INGRESO">
+            <span>Marcar ingreso</span>
+          </button>
+          <button type="button" class="boton boton--salida" data-tipo="SALIDA">
+            <span>Marcar salida</span>
+          </button>
+        </div>
+      </form>
+      <p class="mensaje-error" id="movimiento-error" role="alert" aria-live="polite"></p>
+    </section>
+
+    <!-- Directorio de médicos (CRUD) -->
+    <section class="panel" aria-labelledby="titulo-medicos">
+      <div class="panel__encabezado panel__encabezado--split">
+        <div>
+          <p class="panel__eyebrow">Directorio</p>
+          <h2 id="titulo-medicos" class="panel__titulo">Personal médico</h2>
+        </div>
+        <button class="boton boton--primario" id="btn-nuevo-medico" type="button">
+          <span>+ Nuevo médico</span>
+        </button>
+      </div>
+
+      <div class="filtros">
+        <input type="search" id="filtro-texto" placeholder="Buscar por nombre, documento o registro…" />
+        <select id="filtro-departamento">
+          <option value="">Todos los departamentos</option>
+        </select>
+        <select id="filtro-estado">
+          <option value="">Todos los estados</option>
+          <option value="ACTIVO">Activo</option>
+          <option value="INACTIVO">Inactivo</option>
+        </select>
+      </div>
+
+      <div class="tabla-envoltorio">
+        <table class="tabla" id="tabla-medicos">
+          <thead>
+            <tr>
+              <th>Médico</th>
+              <th>Documento</th>
+              <th>Especialidad</th>
+              <th>Departamento</th>
+              <th>Estado</th>
+              <th class="tabla__acciones-col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-medicos-cuerpo">
+            <tr><td colspan="6" class="tabla__vacio">Cargando médicos…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="paginacion" id="paginacion-medicos"></div>
+    </section>
+
+    <div class="perforado" aria-hidden="true"></div>
+
+    <!-- Historial de movimientos -->
+    <section class="panel" aria-labelledby="titulo-historial">
+      <div class="panel__encabezado">
+        <p class="panel__eyebrow">Bitácora</p>
+        <h2 id="titulo-historial" class="panel__titulo">Historial de movimientos</h2>
+      </div>
+
+      <div class="filtros">
+        <select id="filtro-tipo-movimiento">
+          <option value="">Ingresos y salidas</option>
+          <option value="INGRESO">Solo ingresos</option>
+          <option value="SALIDA">Solo salidas</option>
+        </select>
+        <input type="date" id="filtro-desde" aria-label="Desde" />
+        <input type="date" id="filtro-hasta" aria-label="Hasta" />
+      </div>
+
+      <div class="tabla-envoltorio">
+        <table class="tabla" id="tabla-registros">
+          <thead>
+            <tr>
+              <th>Médico</th>
+              <th>Movimiento</th>
+              <th>Fecha y hora</th>
+              <th>Turno</th>
+              <th>Observaciones</th>
+              <th class="tabla__acciones-col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-registros-cuerpo">
+            <tr><td colspan="6" class="tabla__vacio">Cargando historial…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="paginacion" id="paginacion-registros"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============ MODAL: CREAR / EDITAR MÉDICO ============ -->
+<div class="modal-fondo oculto" id="modal-medico-fondo">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-medico-titulo">
+    <div class="modal__encabezado">
+      <h3 id="modal-medico-titulo">Nuevo médico</h3>
+      <button type="button" class="modal__cerrar" id="modal-medico-cerrar" aria-label="Cerrar">×</button>
+    </div>
+    <form id="form-medico" class="formulario" novalidate>
+      <input type="hidden" id="medico-id" name="id" />
+      <div class="formulario__grid">
+        <div class="campo">
+          <label for="medico-tipo-doc">Tipo de documento</label>
+          <select id="medico-tipo-doc" name="tipoDocumento" required>
+            <option value="CC">Cédula de ciudadanía</option>
+            <option value="CE">Cédula de extranjería</option>
+            <option value="PA">Pasaporte</option>
+            <option value="TI">Tarjeta de identidad</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="medico-documento">Número de documento</label>
+          <input type="text" id="medico-documento" name="numeroDocumento" required maxlength="20" />
+        </div>
+        <div class="campo">
+          <label for="medico-nombres">Nombres</label>
+          <input type="text" id="medico-nombres" name="nombres" required maxlength="80" />
+        </div>
+        <div class="campo">
+          <label for="medico-apellidos">Apellidos</label>
+          <input type="text" id="medico-apellidos" name="apellidos" required maxlength="80" />
+        </div>
+        <div class="campo">
+          <label for="medico-correo">Correo electrónico</label>
+          <input type="email" id="medico-correo" name="correo" required maxlength="120" />
+        </div>
+        <div class="campo">
+          <label for="medico-telefono">Teléfono</label>
+          <input type="tel" id="medico-telefono" name="telefono" maxlength="20" />
+        </div>
+        <div class="campo">
+          <label for="medico-registro-prof">Registro profesional</label>
+          <input type="text" id="medico-registro-prof" name="registroProfesional" required maxlength="30" />
+        </div>
+        <div class="campo">
+          <label for="medico-especialidad">Especialidad</label>
+          <select id="medico-especialidad" name="idEspecialidad" required>
+            <option value="">Seleccione…</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="medico-departamento">Departamento</label>
+          <select id="medico-departamento" name="idDepartamento" required>
+            <option value="">Seleccione…</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="medico-turno">Turno habitual</label>
+          <select id="medico-turno" name="idTurno">
+            <option value="">Sin asignar</option>
+          </select>
+        </div>
+        <div class="campo" id="campo-medico-estado" hidden>
+          <label for="medico-estado">Estado</label>
+          <select id="medico-estado" name="estado">
+            <option value="ACTIVO">Activo</option>
+            <option value="INACTIVO">Inactivo</option>
+          </select>
+        </div>
+      </div>
+      <p class="mensaje-error" id="medico-error" role="alert" aria-live="polite"></p>
+      <div class="modal__pie">
+        <button type="button" class="boton boton--fantasma" id="btn-cancelar-medico">Cancelar</button>
+        <button type="submit" class="boton boton--primario">Guardar médico</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ MODAL: CONFIRMACIÓN ============ -->
+<div class="modal-fondo oculto" id="modal-confirmar-fondo">
+  <div class="modal modal--angosto" role="alertdialog" aria-modal="true" aria-labelledby="modal-confirmar-titulo">
+    <div class="modal__encabezado">
+      <h3 id="modal-confirmar-titulo">Confirmar acción</h3>
+    </div>
+    <p id="modal-confirmar-texto" class="modal__texto">¿Está seguro?</p>
+    <div class="modal__pie">
+      <button type="button" class="boton boton--fantasma" id="btn-cancelar-confirmar">Cancelar</button>
+      <button type="button" class="boton boton--peligro" id="btn-aceptar-confirmar">Sí, continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOASTS ============ -->
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
